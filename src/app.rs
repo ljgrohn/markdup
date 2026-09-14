@@ -273,6 +273,42 @@ impl App {
         }
     }
 
+    /// A bracketed paste (see `main.rs`). The whole text lands as one
+    /// textarea edit, so line breaks survive and a single Ctrl+Z undoes
+    /// the paste. Text prompts take the first line only; the tree
+    /// ignores pastes. Without bracketed paste a paste arrives as
+    /// keystrokes, and a raw-mode `\n` reads as Ctrl+J -- a word
+    /// motion here -- which is how pasted paragraphs used to collapse.
+    pub fn handle_paste(&mut self, text: &str) {
+        self.status = None;
+        if !matches!(self.prompt, Prompt::None) {
+            let first = text.lines().next().unwrap_or("");
+            match &mut self.prompt {
+                Prompt::NewFile(s) | Prompt::Search(s) => s.push_str(first),
+                Prompt::Rename { input, .. } => input.push_str(first),
+                Prompt::GoToFile {
+                    input, selected, ..
+                } => {
+                    input.push_str(first);
+                    *selected = 0;
+                }
+                _ => {}
+            }
+            return;
+        }
+        if !matches!(self.focus, Focus::Editor) {
+            return;
+        }
+        let Some(tab) = self.tabs.get_mut(self.active) else {
+            self.no_file_status();
+            return;
+        };
+        tab.follow_cursor = true;
+        if tab.editor.insert_str(text) {
+            self.note_edit();
+        }
+    }
+
     /// Idle autosave + external-change pickup; called when input is quiet.
     pub fn tick(&mut self) {
         let autosave = self.config.autosave();

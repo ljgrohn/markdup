@@ -23,8 +23,9 @@ use std::io;
 use std::time::Duration;
 
 use crossterm::event::{
-    self, DisableMouseCapture, EnableMouseCapture, Event, KeyEventKind, KeyboardEnhancementFlags,
-    PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
+    self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
+    Event, KeyEventKind, KeyboardEnhancementFlags, PopKeyboardEnhancementFlags,
+    PushKeyboardEnhancementFlags,
 };
 use crossterm::execute;
 
@@ -83,7 +84,12 @@ fn main() -> io::Result<()> {
     // selection across both panes. (Shift+drag still reaches the
     // terminal's own selection in most emulators.)
     let _ = execute!(io::stdout(), EnableMouseCapture);
+    // Bracketed paste delivers a paste as one Event::Paste instead of a
+    // stream of keystrokes: line breaks survive (a raw-mode `\n` would
+    // otherwise read as Ctrl+J) and one undo reverts the whole paste.
+    let _ = execute!(io::stdout(), EnableBracketedPaste);
     let result = run(&mut terminal, &mut app);
+    let _ = execute!(io::stdout(), DisableBracketedPaste);
     // Give the shell its own cursor back (shape, blink, color).
     let _ = cursor::reset(&mut io::stdout());
     let _ = execute!(io::stdout(), DisableMouseCapture);
@@ -109,6 +115,7 @@ fn run(terminal: &mut ratatui::DefaultTerminal, app: &mut app::App) -> io::Resul
             match event::read()? {
                 Event::Key(k) if k.kind != KeyEventKind::Release => app.handle_key(k),
                 Event::Mouse(m) => app.handle_mouse(m),
+                Event::Paste(text) => app.handle_paste(&text),
                 _ => {}
             }
             if let Some(text) = app.clipboard.take() {

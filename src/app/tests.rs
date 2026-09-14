@@ -1884,3 +1884,34 @@ fn wheel_over_a_stale_editor_rect_with_no_file_open_errors() {
     assert!(app.tabs.is_empty());
     assert_eq!(app.status.as_deref(), Some(NO_FILE));
 }
+
+#[test]
+fn paste_keeps_lines_and_undoes_as_one_edit() {
+    let mut app = App::new(fixture("paste"), Config::default()).unwrap();
+    app.handle_key(key(KeyCode::Enter)); // open a.md, cursor at 0,0
+    app.handle_paste("one\ntwo\r\nthree");
+    assert_eq!(app.editor().lines(), ["one", "two", "threehello", "world"]);
+    assert_eq!(app.editor().cursor(), (2, 5));
+    app.handle_key(ctrl('z'));
+    assert_eq!(app.editor().lines(), ["hello", "world"]);
+    app.handle_key(ctrl('y'));
+    assert_eq!(app.editor().lines(), ["one", "two", "threehello", "world"]);
+}
+
+#[test]
+fn paste_into_a_prompt_takes_the_first_line_only() {
+    let mut app = App::new(fixture("paste-prompt"), Config::default()).unwrap();
+    app.handle_key(key(KeyCode::Enter));
+    app.handle_key(ctrl('f'));
+    app.handle_paste("wor\nld");
+    assert!(matches!(&app.prompt, Prompt::Search(s) if s == "wor"));
+    app.handle_key(key(KeyCode::Enter));
+    assert_eq!(app.editor().cursor(), (1, 0));
+}
+
+#[test]
+fn paste_with_tree_focus_is_ignored() {
+    let mut app = App::new(fixture("paste-tree"), Config::default()).unwrap();
+    app.handle_paste("nope");
+    assert!(app.tabs.is_empty());
+}

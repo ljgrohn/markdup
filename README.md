@@ -89,6 +89,7 @@ Press `?` inside the app for the key cheat sheet.
 | tree | s | settings popup: h/l or ←/→ cycle the selected setting — `theme`, `side_padding`, `cursor_shape`, `cursor_blink`, `cursor_color` (applies live and is written to the config file); j/k pick the row; Esc, Enter, or s closes. Mouse: click a row to pick it, click its ‹ / › to cycle, click outside the popup to close |
 | editor | Ctrl+S | save (after a disk-conflict warning, a second Ctrl+S overwrites) |
 | editor | Ctrl+Z / Ctrl+Y | undo / redo |
+| editor | (terminal paste) | inserts the clipboard as one edit: line breaks are kept and a single Ctrl+Z removes the whole paste. In a popup, the first line is appended to the input |
 | editor | Ctrl+D | toggle checkbox on the line (`- [ ]` ↔ `- [x]`, `- [X]` → `- [ ]`; other lines gain a `- [ ] ` prefix; Ctrl+Z twice undoes) |
 | editor | Ctrl+F | search in file (popup; case-insensitive; Enter jumps and highlights all matches; empty search repeats the last one) |
 | editor | Ctrl+G | jump to the next match of the last search |
